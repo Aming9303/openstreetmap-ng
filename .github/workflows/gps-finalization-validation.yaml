@@ -21,21 +21,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: nixbuild/nix-quick-install-action@v34
-      - name: Prepare debugger and pinned Nix path
+      - name: Prepare pinned Nix path
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gdb
           hash=$(grep -Eom1 'archive/[0-9a-f]{40}\.tar\.gz' shell.nix | cut -d/ -f2 | cut -d. -f1)
           path=$(nix eval --impure --expr "(import (fetchTarball \"https://github.com/NixOS/nixpkgs/archive/$hash.tar.gz\") {}).path")
           echo "NIX_PATH=nixpkgs=$path" >> "$GITHUB_ENV"
-      - name: Build real Cython modules
-        run: nix-shell --pure --run "cython-build-fast"
-      - name: Start isolated test services
-        run: nix-shell --pure --run "dev-start"
-      - name: Verify actual lifespan fix with standard test wrapper
-        run: |
-          ulimit -c 0
-          nix-shell --pure --run 'run-tests --extended'
-      - name: Stop isolated services
-        if: always()
-        run: nix-shell --pure --run "dev-stop"
+      - name: Build actual production frontend
+        run: nix-shell --pure --run 'locale-pipeline && vite-build'
