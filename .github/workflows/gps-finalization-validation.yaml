@@ -32,10 +32,10 @@ jobs:
         run: nix-shell --pure --run "cython-build-fast"
       - name: Start isolated test services
         run: nix-shell --pure --run "dev-start"
-      - name: Isolate dependency finalization in fresh processes
+      - name: Verify actual lifespan fix with standard test wrapper
         run: |
           ulimit -c 0
-          nix-shell --pure --run 'python .github/diagnostics/duckdb-finalization.py'
+          nix-shell --pure --run 'run-tests --extended'
       - name: Stop isolated services
         if: always()
         run: nix-shell --pure --run "dev-stop"
