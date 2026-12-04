@@ -1,0 +1,50 @@
+name: GPS Cython Finalization Diagnostic
+
+on:
+  push:
+    branches: [validation/gps-108-cython-finalization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gps-cython-finalization
+  cancel-in-progress: true
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: nixbuild/nix-quick-install-action@v34
+      - name: Prepare debugger and pinned Nix path
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdb
+          hash=$(grep -Eom1 'archive/[0-9a-f]{40}\.tar\.gz' shell.nix | cut -d/ -f2 | cut -d. -f1)
+          path=$(nix eval --impure --expr "(import (fetchTarball \"https://github.com/NixOS/nixpkgs/archive/$hash.tar.gz\") {}).path")
+          echo "NIX_PATH=nixpkgs=$path" >> "$GITHUB_ENV"
+      - name: Build real Cython modules
+        run: nix-shell --pure --run "cython-build-fast"
+      - name: Start isolated test services
+        run: nix-shell --pure --run "dev-start"
+      - name: Run full tests under debugger
+        run: |
+          ulimit -c 0
+          nix-shell --pure --run '
+            export PYTHONFAULTHANDLER=1
+            export RUST_BACKTRACE=full
+            /usr/bin/gdb --batch --return-child-result \
+              -ex "set pagination off" \
+              -ex run \
+              -ex "thread apply all bt" \
+              --args "$(command -v python)" -m coverage run -m pytest \
+              --verbose --no-header --randomly-seed=108 --extended
+          '
+      - name: Stop isolated services
+        if: always()
+        run: nix-shell --pure --run "dev-stop"
