@@ -35,6 +35,7 @@ jobs:
       - name: Run full tests under debugger
         run: |
           ulimit -c 0
+          nix-shell --pure --run 'python .github/diagnostics/gps-finalization.py --smoke'
           nix-shell --pure --run '
             export PYTHONFAULTHANDLER=1
             export RUST_BACKTRACE=full
