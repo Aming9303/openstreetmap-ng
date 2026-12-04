@@ -3,29 +3,28 @@ import subprocess
 import sys
 
 cases = {
-    'speedup-control': 'import speedup',
-    'duckdb-import': 'import duckdb; print(duckdb.__version__, flush=True)',
-    'duckdb-query-closed': (
-        'import duckdb; '
+    'app-db-query-closed': [
+        '-c',
+        'import app.db; import duckdb; '
         'c = duckdb.connect(); '
-        'assert c.execute("SELECT 42").fetchone() == (42,); c.close()'
-    ),
-    'numpy-duckdb-query-closed': (
-        'import numpy; import duckdb; '
-        'c = duckdb.connect(); '
-        'assert c.execute("SELECT 42").fetchone() == (42,); c.close()'
-    ),
-    'app-db-import': 'import app.db',
+        'assert c.execute("SELECT 42").fetchone() == (42,); c.close()',
+    ],
+    'pytest-collection-no-coverage': [
+        '-m', 'pytest', '--collect-only', '-q', '--randomly-seed=108', '--extended',
+    ],
+    'pytest-full-no-coverage': [
+        '-m', 'pytest', '-q', '--randomly-seed=108', '--extended',
+    ],
 }
 
 failed = []
-for name, source in cases.items():
+for name, arguments in cases.items():
     print(f'CASE {name}', flush=True)
     try:
         result = subprocess.run(
-            [sys.executable, '-X', 'faulthandler', '-c', source],
+            [sys.executable, '-X', 'faulthandler', *arguments],
             env={**os.environ, 'PYTHONFAULTHANDLER': '1'},
-            timeout=60,
+            timeout=240,
             check=False,
         )
         code = result.returncode
