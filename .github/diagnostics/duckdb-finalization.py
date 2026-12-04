@@ -3,17 +3,25 @@ import subprocess
 import sys
 
 cases = {
-    'app-db-query-closed': [
+    'duckdb-query-freeze': [
         '-c',
-        'import app.db; import duckdb; '
+        'import gc; import duckdb; '
         'c = duckdb.connect(); '
-        'assert c.execute("SELECT 42").fetchone() == (42,); c.close()',
+        'assert c.execute("SELECT 42").fetchone() == (42,); c.close(); '
+        'gc.collect(); gc.freeze()',
     ],
-    'pytest-collection-no-coverage': [
-        '-m', 'pytest', '--collect-only', '-q', '--randomly-seed=108', '--extended',
+    'duckdb-query-freeze-unfreeze': [
+        '-c',
+        'import gc; import duckdb; '
+        'c = duckdb.connect(); '
+        'assert c.execute("SELECT 42").fetchone() == (42,); c.close(); '
+        'gc.collect(); gc.freeze(); gc.unfreeze()',
     ],
-    'pytest-full-no-coverage': [
-        '-m', 'pytest', '-q', '--randomly-seed=108', '--extended',
+    'pytest-full-unfreeze-at-exit': [
+        '-c',
+        'import atexit; import gc; import pytest; '
+        'atexit.register(gc.unfreeze); '
+        'raise SystemExit(pytest.main(["-q", "--randomly-seed=108", "--extended"]))',
     ],
 }
 
