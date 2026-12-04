@@ -38,12 +38,7 @@ jobs:
           nix-shell --pure --run '
             export PYTHONFAULTHANDLER=1
             export RUST_BACKTRACE=full
-            /usr/bin/gdb --batch --return-child-result \
-              -ex "set pagination off" \
-              -ex run \
-              -ex "thread apply all bt" \
-              --args "$(command -v python)" -m coverage run -m pytest \
-              --verbose --no-header --randomly-seed=108 --extended
+            python .github/diagnostics/gps-finalization.py
           '
       - name: Stop isolated services
         if: always()
