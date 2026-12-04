@@ -32,15 +32,10 @@ jobs:
         run: nix-shell --pure --run "cython-build-fast"
       - name: Start isolated test services
         run: nix-shell --pure --run "dev-start"
-      - name: Run full tests under debugger
+      - name: Isolate dependency finalization in fresh processes
         run: |
           ulimit -c 0
-          nix-shell --pure --run 'python .github/diagnostics/gps-finalization.py --smoke'
-          nix-shell --pure --run '
-            export PYTHONFAULTHANDLER=1
-            export RUST_BACKTRACE=full
-            python .github/diagnostics/gps-finalization.py
-          '
+          nix-shell --pure --run 'python .github/diagnostics/duckdb-finalization.py'
       - name: Stop isolated services
         if: always()
         run: nix-shell --pure --run "dev-stop"
