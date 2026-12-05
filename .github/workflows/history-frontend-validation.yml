@@ -1,0 +1,22 @@
+name: History frontend validation
+on:
+  push:
+    branches: [validation/history-limit-15]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: nixbuild/nix-quick-install-action@v34
+      - name: Prepare pinned Nix path
+        run: |
+          hash=$(grep -Eom1 'archive/[0-9a-f]{40}\.tar\.gz' shell.nix | cut -d/ -f2 | cut -d. -f1)
+          path=$(nix eval --impure --expr "(import (fetchTarball \"https://github.com/NixOS/nixpkgs/archive/$hash.tar.gz\") {}).path")
+          echo "NIX_PATH=nixpkgs=$path" >> "$GITHUB_ENV"
+      - name: Build actual locale and production frontend
+        run: nix-shell --pure --run 'locale-pipeline && vite-build'
