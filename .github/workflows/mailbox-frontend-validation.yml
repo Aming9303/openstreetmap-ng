@@ -18,5 +18,11 @@ jobs:
           hash=$(grep -Eom1 'archive/[0-9a-f]{40}\.tar\.gz' shell.nix | cut -d/ -f2 | cut -d. -f1)
           path=$(nix eval --impure --expr "(import (fetchTarball \"https://github.com/NixOS/nixpkgs/archive/$hash.tar.gz\") {}).path")
           echo "NIX_PATH=nixpkgs=$path" >> "$GITHUB_ENV"
-      - name: Build actual locale and production frontend
-        run: nix-shell --pure --run 'locale-pipeline && vite-build'
+      - name: Check clean Rust build directory
+        run: |
+          test ! -e speedup/target
+          lscpu | grep 'Model name'
+      - name: Start services
+        run: nix-shell --pure --run 'dev-start'
+      - name: Run extended Python tests without upstream package cache
+        run: nix-shell --pure --run 'run-tests --extended --term'
